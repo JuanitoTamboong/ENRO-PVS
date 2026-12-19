@@ -8,6 +8,7 @@ let annualCurrentPage = 1;
 const ANNUAL_PAGE_SIZE = 25;
 let annualTransactions = [];
 let editingTransactionId = null;
+let pendingDeleteTransactionId = null;
 
 const LOW_VOLUME_THRESHOLD = 100;
 
@@ -66,7 +67,6 @@ function getAnnualStatus(p) {
         return window.computeStatus(remaining, allowed, p.endDate, p.status);
     }
 
-    // Fallback (only if utils.js is not loaded)
     const endDateText = String(p.endDate || '').slice(0, 10);
     const end = endDateText ? new Date(`${endDateText}T00:00:00`) : null;
     const today = new Date();
@@ -87,10 +87,6 @@ function getAnnualStatus(p) {
     }
     return { label: 'Active', css: 'bg-enro-50 text-enro-700 border-enro-200' };
 }
-
-// ❌ REMOVED: local computeStatus() wrapper — it caused recursion
-// because window.computeStatus (from utils.js) was never involved.
-// All callers should use getAnnualStatus(p) instead.
 
 // ------------------------------------------------------------
 // INJECT ANNUAL VOLUME MODAL ANIMATION CSS (once)
@@ -125,11 +121,21 @@ function ensureAnnualModalStyles() {
             from { width: 0; }
             to   { width: 100%; }
         }
-        #modal-add-tx.active { animation: annualOverlayIn 0.26s ease-out both; }
-        #modal-add-tx.closing { animation: annualOverlayOut 0.22s ease-in both; }
-        #modal-add-tx.active .modal-card { animation: annualCardIn 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) both; transform-origin: center center; }
-        #modal-add-tx.closing .modal-card { animation: annualCardOut 0.24s ease-in both; }
-        #modal-add-tx.active [style*="border-radius:9999px"] { animation: annualIconPop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) 0.08s both; }
+        #modal-add-tx.active,
+        #modal-delete-tx.active { animation: annualOverlayIn 0.26s ease-out both; }
+        #modal-add-tx.closing,
+        #modal-delete-tx.closing { animation: annualOverlayOut 0.22s ease-in both; }
+        #modal-add-tx.active .modal-card,
+        #modal-delete-tx.active .modal-card {
+            animation: annualCardIn 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+            transform-origin: center center;
+        }
+        #modal-add-tx.closing .modal-card,
+        #modal-delete-tx.closing .modal-card { animation: annualCardOut 0.24s ease-in both; }
+        #modal-add-tx.active [style*="border-radius:9999px"],
+        #modal-delete-tx.active [style*="border-radius:9999px"] {
+            animation: annualIconPop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) 0.08s both;
+        }
         #modal-add-tx.active .form-stagger > * { animation: annualTextIn 0.34s ease-out both; }
         #modal-add-tx.active .form-stagger > *:nth-child(1) { animation-delay: 0.10s; }
         #modal-add-tx.active .form-stagger > *:nth-child(2) { animation-delay: 0.14s; }
@@ -137,9 +143,17 @@ function ensureAnnualModalStyles() {
         #modal-add-tx.active .form-stagger > *:nth-child(4) { animation-delay: 0.22s; }
         #modal-add-tx.active .form-stagger > *:nth-child(5) { animation-delay: 0.26s; }
         #modal-add-tx.active .form-stagger > *:nth-child(6) { animation-delay: 0.30s; }
-        #modal-add-tx .modal-close-icon { transition: transform 0.2s ease, background 0.2s ease, color 0.2s ease; }
-        #modal-add-tx .modal-close-icon:hover { transform: rotate(90deg) scale(1.05); }
-        #modal-add-tx .btn-secondary, #modal-add-tx .btn-primary, #modal-add-tx .modal-btn { flex-shrink: 0; white-space: nowrap; }
+        #modal-add-tx .modal-close-icon,
+        #modal-delete-tx .modal-close-icon {
+            transition: transform 0.2s ease, background 0.2s ease, color 0.2s ease;
+        }
+        #modal-add-tx .modal-close-icon:hover,
+        #modal-delete-tx .modal-close-icon:hover { transform: rotate(90deg) scale(1.05); }
+        #modal-add-tx .btn-secondary, #modal-add-tx .btn-primary, #modal-add-tx .modal-btn,
+        #modal-delete-tx .btn-secondary, #modal-delete-tx .btn-primary, #modal-delete-tx .modal-btn {
+            flex-shrink: 0;
+            white-space: nowrap;
+        }
         #modal-add-tx .input-field { transition: border-color 0.2s ease, box-shadow 0.25s ease, background 0.2s ease; }
         #modal-add-tx .input-field:focus { border-color: #16a34a; box-shadow: 0 0 0 4px rgba(22, 163, 74, 0.08); background: #fafffb; }
         #modal-add-tx.active .form-section-title { position: relative; display: inline-block; }
@@ -148,11 +162,24 @@ function ensureAnnualModalStyles() {
             background: #16a34a; border-radius: 1px;
             animation: annualSectionUnderline 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.2s both;
         }
-        #modal-add-tx .btn-primary, #modal-add-tx .btn-secondary, #modal-add-tx .modal-btn {
+        #modal-add-tx .btn-primary, #modal-add-tx .btn-secondary, #modal-add-tx .modal-btn,
+        #modal-delete-tx .btn-primary, #modal-delete-tx .btn-secondary, #modal-delete-tx .modal-btn {
             transition: background-color 0.2s ease, transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.22s ease, color 0.18s ease;
         }
-        #modal-add-tx .btn-primary:hover, #modal-add-tx .btn-secondary:hover { transform: translateY(-1px); }
-        #modal-add-tx .btn-primary:active, #modal-add-tx .btn-secondary:active { transform: scale(0.97); }
+        #modal-add-tx .btn-primary:hover, #modal-add-tx .btn-secondary:hover,
+        #modal-delete-tx .btn-primary:hover, #modal-delete-tx .btn-secondary:hover { transform: translateY(-1px); }
+        #modal-add-tx .btn-primary:active, #modal-add-tx .btn-secondary:active,
+        #modal-delete-tx .btn-primary:active, #modal-delete-tx .btn-secondary:active { transform: scale(0.97); }
+        #modal-delete-tx .modal-btn--danger:hover:not(:disabled) {
+            transform: translateY(-1px) scale(1.02);
+            background-color: #be123c;
+            animation: dangerPulse 1.4s ease-out infinite;
+        }
+        @keyframes dangerPulse {
+            0%   { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.55); }
+            70%  { box-shadow: 0 0 0 10px rgba(225, 29, 72, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0); }
+        }
     `;
     document.head.appendChild(style);
 }
@@ -292,7 +319,7 @@ function renderAnnualLevel1List(data) {
     const fmt  = window.formatNumber  || ((n) => n);
 
     tbody.innerHTML = pageRows.map((p, index) => {
-        const s = getAnnualStatus(p);   // ✅ uses safe wrapper
+        const s = getAnnualStatus(p);
         return `
             <tr class="cursor-pointer" onclick="openAnnualLedgerById('${p.id}')">
                 <td class="row-number text-center">${start + index + 1}</td>
@@ -328,7 +355,7 @@ function filterAnnualListTable() {
                 (p.name     || '').toLowerCase().includes(q) ||
                 (p.permitNo || '').toLowerCase().includes(q);
 
-            const statusInfo = getAnnualStatus(p);   // ✅ uses safe wrapper
+            const statusInfo = getAnnualStatus(p);
             const matchesStatus = (selectedStatus === '' || statusInfo.label === selectedStatus);
 
             return matchesSearch && matchesStatus;
@@ -447,7 +474,7 @@ async function loadPermitteeLedger(id) {
         rateEl.innerHTML = `<span class="text-ink-400">No extraction yet</span>`;
     }
 
-    const s = getAnnualStatus(p);   // ✅ uses safe wrapper
+    const s = getAnnualStatus(p);
     document.getElementById('av-status-tag').className = `status-badge ${s.css}`;
     document.getElementById('av-status-tag').innerText = s.label;
 
@@ -498,7 +525,7 @@ function renderLedgerTable(transactions) {
             if (button.dataset.transactionAction === 'edit') {
                 openEditTransactionModal(button.dataset.transactionId);
             } else if (button.dataset.transactionAction === 'delete') {
-                deleteTransactionEntry(button.dataset.transactionId);
+                openDeleteTransactionModal(button.dataset.transactionId);
             }
         });
     }
@@ -751,16 +778,85 @@ async function submitTransactionEntry(e) {
     }
 }
 
-async function deleteTransactionEntry(id) {
+// ------------------------------------------------------------
+// Delete Transaction Modal (styled instead of window.confirm)
+// ------------------------------------------------------------
+function openDeleteTransactionModal(id) {
     const tx = annualTransactions.find(item => String(item.id) === String(id));
     if (!tx) {
         window.showToast && window.showToast('Transaction entry could not be found.', 'error');
         return;
     }
 
-    if (!window.confirm(`Delete DR #${tx.drNo}? The deducted volume will be restored to the permit balance.`)) {
-        return;
-    }
+    pendingDeleteTransactionId = String(tx.id);
+    const existing = document.getElementById('modal-delete-tx');
+    if (existing) existing.remove();
+
+    const esc = window.escapeHtml   || ((s) => s);
+    const fmt = window.formatNumber || ((n) => n);
+
+    const modalHTML = `
+    <div id="modal-delete-tx" class="modal-overlay active" style="z-index:100;">
+        <div class="modal-card bg-white rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden">
+            <div class="px-5 py-4 border-b border-ink-100 flex items-center justify-between shrink-0">
+                <div>
+                    <h3 class="text-sm font-bold text-ink-900">Delete DR Entry?</h3>
+                    <p class="text-[11px] text-ink-400 mt-0.5">This action cannot be undone</p>
+                </div>
+                <button type="button" onclick="closeDeleteTransactionModal()" class="modal-close-icon w-7 h-7 flex items-center justify-center text-ink-400 hover:text-ink-700 hover:bg-ink-100 rounded-lg transition">
+                    <i class="fa-solid fa-xmark text-sm"></i>
+                </button>
+            </div>
+            <div class="p-5 text-center">
+                <div style="width:48px;height:48px;margin:0 auto 12px;border-radius:9999px;background:#fff1f2;display:flex;align-items:center;justify-content:center;">
+                    <i class="fa-solid fa-trash-can" style="color:#f43f5e;font-size:1.05rem;"></i>
+                </div>
+                <p class="text-xs text-ink-600 leading-relaxed">
+                    Delete <strong class="font-mono text-ink-900">DR #${esc(tx.drNo)}</strong>?
+                </p>
+                <p class="text-[11px] text-ink-500 mt-1.5 leading-relaxed">
+                    The deducted volume of <strong class="text-rose-600">${fmt(tx.volume)} cu.m</strong>
+                    will be restored to the permit balance.
+                </p>
+            </div>
+            <div class="modal-actions">
+                <button type="button" onclick="closeDeleteTransactionModal()" class="modal-btn modal-btn--cancel">
+                    Cancel
+                </button>
+                <button type="button" id="delete-tx-confirm-btn" onclick="confirmDeleteTransaction()"
+                        class="modal-btn modal-btn--danger">
+                    <i class="fa-solid fa-trash text-[10px] mr-1"></i>
+                    Delete Entry
+                </button>
+            </div>
+        </div>
+    </div>`;
+
+    document.body.insertAdjacentHTML('beforeend', modalHTML);
+    ensureAnnualModalStyles();
+
+    const escHandler = (e) => {
+        if (e.key === 'Escape') {
+            closeDeleteTransactionModal();
+            document.removeEventListener('keydown', escHandler);
+        }
+    };
+    document.addEventListener('keydown', escHandler);
+}
+
+function closeDeleteTransactionModal() {
+    const modal = document.getElementById('modal-delete-tx');
+    if (!modal) return;
+    modal.classList.remove('active');
+    modal.classList.add('closing');
+    setTimeout(() => {
+        modal.remove();
+        pendingDeleteTransactionId = null;
+    }, 220);
+}
+
+async function confirmDeleteTransaction() {
+    if (!pendingDeleteTransactionId) return;
 
     const client = getClient();
     if (!client) {
@@ -768,18 +864,31 @@ async function deleteTransactionEntry(id) {
         return;
     }
 
+    const btn = document.getElementById('delete-tx-confirm-btn');
+    const originalHTML = btn ? btn.innerHTML : 'Delete Entry';
+    if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = 'Deleting...';
+    }
+
     const permitteeId = selectedPermitteeId;
     const { data: { session } } = await client.auth.getSession();
     const { error } = await client.rpc('delete_transaction_entry', {
-        p_transaction_id: tx.id,
+        p_transaction_id: pendingDeleteTransactionId,
         p_recorded_by: session?.user?.email || 'unknown'
     });
+
+    if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = originalHTML;
+    }
 
     if (error) {
         window.showToast && window.showToast('Failed to delete DR entry: ' + (error.message || error.details), 'error');
         return;
     }
 
+    closeDeleteTransactionModal();
     await reloadPermitteesFromDb();
     await loadPermitteeLedger(permitteeId);
     window.showToast && window.showToast('DR entry deleted and permit balance restored.', 'success');
@@ -788,16 +897,19 @@ async function deleteTransactionEntry(id) {
 // ------------------------------------------------------------
 // Expose to HTML
 // ------------------------------------------------------------
-window.showListView             = showListView;
-window.showLedgerView           = showLedgerView;
-window.backToAnnualList         = backToAnnualList;
-window.filterAnnualListTable    = filterAnnualListTable;
-window.openAnnualLedgerById     = openAnnualLedgerById;
-window.openAddTransactionModal  = openAddTransactionModal;
-window.openEditTransactionModal = openEditTransactionModal;
-window.closeAddTransactionModal = closeAddTransactionModal;
-window.submitTransactionEntry   = submitTransactionEntry;
-window.goToAnnualPage           = goToAnnualPage;
-window.goToAnnualPrevPage       = goToAnnualPrevPage;
-window.goToAnnualNextPage       = goToAnnualNextPage;
-window.fillRemainingVolume      = fillRemainingVolume;
+window.showListView               = showListView;
+window.showLedgerView             = showLedgerView;
+window.backToAnnualList           = backToAnnualList;
+window.filterAnnualListTable      = filterAnnualListTable;
+window.openAnnualLedgerById       = openAnnualLedgerById;
+window.openAddTransactionModal    = openAddTransactionModal;
+window.openEditTransactionModal   = openEditTransactionModal;
+window.closeAddTransactionModal   = closeAddTransactionModal;
+window.submitTransactionEntry     = submitTransactionEntry;
+window.openDeleteTransactionModal = openDeleteTransactionModal;
+window.closeDeleteTransactionModal= closeDeleteTransactionModal;
+window.confirmDeleteTransaction   = confirmDeleteTransaction;
+window.goToAnnualPage             = goToAnnualPage;
+window.goToAnnualPrevPage         = goToAnnualPrevPage;
+window.goToAnnualNextPage         = goToAnnualNextPage;
+window.fillRemainingVolume        = fillRemainingVolume;
