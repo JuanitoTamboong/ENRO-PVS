@@ -63,8 +63,8 @@
         <!-- Grid -->
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
 
-            <!-- ECC No. -->
-            <div class="bg-ink-50 p-3 rounded-lg border border-ink-100">
+            <!-- ECC No. (FULL ROW) -->
+            <div class="bg-ink-50 p-3 rounded-lg border border-ink-100 md:col-span-2">
                 <label class="block text-[10px] font-bold text-ink-400 uppercase tracking-wider mb-1">ECC No.</label>
                 <span id="view-ecc-no" data-field="permit_no"
                       class="font-mono text-sm font-semibold text-ink-800 block min-h-[1.5rem]">—</span>
@@ -78,7 +78,7 @@
             </div>
 
             <!-- ECC Amendment -->
-            <div class="bg-ink-50 p-3 rounded-lg border border-ink-100 md:col-span-2">
+            <div class="bg-ink-50 p-3 rounded-lg border border-ink-100">
                 <label class="block text-[10px] font-bold text-ink-400 uppercase tracking-wider mb-1">ECC Amendment</label>
                 <span id="view-amendment" data-field="ecc_amendment"
                       class="text-sm font-semibold text-ink-800 block min-h-[1.5rem]">—</span>
@@ -98,8 +98,8 @@
                       class="text-sm font-semibold text-ink-800 block min-h-[1.5rem]">—</span>
             </div>
 
-            <!-- Area Status Clearance -->
-            <div class="bg-ink-50 p-3 rounded-lg border border-ink-100">
+            <!-- Area Status Clearance (FULL ROW) -->
+            <div class="bg-ink-50 p-3 rounded-lg border border-ink-100 md:col-span-2">
                 <label class="block text-[10px] font-bold text-ink-400 uppercase tracking-wider mb-1">Area Status Clearance</label>
                 <span id="view-area-status" data-field="area_status_clearance"
                       class="text-sm font-semibold text-enro-700 block min-h-[1.5rem]">—</span>
@@ -110,6 +110,43 @@
                 <label class="block text-[10px] font-bold text-ink-400 uppercase tracking-wider mb-1">Issued Date 3</label>
                 <span id="view-issued-date-3" data-field="issued_date_3"
                       class="text-sm font-semibold text-ink-800 block min-h-[1.5rem]">—</span>
+            </div>
+
+            <!-- ===== NEW DATA FIELDS (from handwritten note) ===== -->
+
+            <!-- Transfer / Amendment Type -->
+            <div class="bg-ink-50 p-3 rounded-lg border border-ink-100 md:col-span-2">
+                <label class="block text-[10px] font-bold text-ink-400 uppercase tracking-wider mb-1">Transfer / Amendment Type</label>
+                <span id="view-transfer-type" data-field="transfer_type"
+                      class="text-sm font-semibold text-ink-800 block min-h-[1.5rem]">—</span>
+            </div>
+
+            <!-- From (Previous Owner) -->
+            <div class="bg-ink-50 p-3 rounded-lg border border-ink-100">
+                <label class="block text-[10px] font-bold text-ink-400 uppercase tracking-wider mb-1">From (Previous Owner)</label>
+                <span id="view-from-owner" data-field="from_owner"
+                      class="text-sm font-semibold text-ink-800 block min-h-[1.5rem]">—</span>
+            </div>
+
+            <!-- To (New Owner) -->
+            <div class="bg-ink-50 p-3 rounded-lg border border-ink-100">
+                <label class="block text-[10px] font-bold text-ink-400 uppercase tracking-wider mb-1">To (New Owner)</label>
+                <span id="view-to-owner" data-field="to_owner"
+                      class="text-sm font-semibold text-ink-800 block min-h-[1.5rem]">—</span>
+            </div>
+
+            <!-- Transfer Date -->
+            <div class="bg-ink-50 p-3 rounded-lg border border-ink-100">
+                <label class="block text-[10px] font-bold text-ink-400 uppercase tracking-wider mb-1">Transfer Date</label>
+                <span id="view-transfer-date" data-field="transfer_date"
+                      class="text-sm font-semibold text-ink-800 block min-h-[1.5rem]">—</span>
+            </div>
+
+            <!-- Area Status Remarks (In Conflict) -->
+            <div class="bg-ink-50 p-3 rounded-lg border border-ink-100">
+                <label class="block text-[10px] font-bold text-ink-400 uppercase tracking-wider mb-1">Area Status Remarks</label>
+                <span id="view-area-status-remarks" data-field="area_status_remarks"
+                      class="text-sm font-semibold text-red-600 block min-h-[1.5rem]">—</span>
             </div>
 
         </div>

@@ -8,13 +8,26 @@ function getClient() {
 }
 
 // ------------------------------------------------------------
-// AUTO-COMPUTE STATUS from remaining volume
-// (same logic as annual-volume.js — keeps all pages consistent)
+// SAFE STATUS WRAPPER — delegates to utils.js, never recurses
 // ------------------------------------------------------------
-function computeStatus(remaining, allowed) {
-    remaining = Number(remaining) || 0;
-    allowed = Number(allowed) || 0;
+function computeStatus(remaining, allowed, endDate, storedStatus) {
+    if (typeof window.computeStatus === 'function' &&
+        window.computeStatus !== computeStatus) {
+        return window.computeStatus(remaining, allowed, endDate, storedStatus);
+    }
 
+    // Fallback (only if utils.js is not loaded)
+    remaining = Number(remaining) || 0;
+    allowed   = Number(allowed)   || 0;
+
+    const endDateText = String(endDate || '').slice(0, 10);
+    const end = endDateText ? new Date(`${endDateText}T00:00:00`) : null;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    if (storedStatus === 'Expired' || (end && !isNaN(end.getTime()) && end < today)) {
+        return { label: 'Expired', css: 'bg-ink-100 text-ink-600 border-ink-200' };
+    }
     if (remaining <= 0) {
         return { label: 'Fully Consumed', css: 'bg-rose-50 text-rose-700 border-rose-200' };
     }
@@ -28,7 +41,8 @@ function computeStatus(remaining, allowed) {
     return { label: 'Active', css: 'bg-enro-50 text-enro-700 border-enro-200' };
 }
 
-window.computeStatus = computeStatus;
+// ❌ DO NOT DO THIS (causes recursion if utils.js not loaded):
+// window.computeStatus = window.computeStatus || computeStatus;
 
 async function fetchPermittees() {
     const client = getClient();
@@ -58,6 +72,18 @@ function updateHubMetrics(permittees) {
     const totalRemaining = permittees.reduce((s, p) => s + (p.remainingVol || 0), 0);
     const totalExtracted = Math.max(0, totalAllowed - totalRemaining);
     const lowAlerts      = permittees.filter(p => p.remainingVol <= 100).length;
+    const statusCounts = {
+        'Active': 0,
+        'Low Production': 0,
+        'Nearly Exhausted': 0,
+        'Fully Consumed': 0,
+        'Expired': 0
+    };
+
+    permittees.forEach(p => {
+        const status = computeStatus(p.remainingVol, p.allowedVol, p.endDate, p.status);
+        statusCounts[status.label] += 1;
+    });
 
     const set = (id, val) => {
         const el = document.getElementById(id);
@@ -68,6 +94,11 @@ function updateHubMetrics(permittees) {
     set('hub-metric-allowed',   window.formatNumber ? window.formatNumber(totalAllowed)   : totalAllowed);
     set('hub-metric-extracted', window.formatNumber ? window.formatNumber(totalExtracted) : totalExtracted);
     set('hub-metric-alerts',    lowAlerts);
+    set('hub-status-active',            statusCounts.Active);
+    set('hub-status-low-production',    statusCounts['Low Production']);
+    set('hub-status-nearly-exhausted',  statusCounts['Nearly Exhausted']);
+    set('hub-status-fully-consumed',    statusCounts['Fully Consumed']);
+    set('hub-status-expired',           statusCounts.Expired);
 }
 
 function renderHubRecent(permittees) {
@@ -90,8 +121,7 @@ function renderHubRecent(permittees) {
     }
 
     container.innerHTML = recent.map(p => {
-        // ★ AUTO-COMPUTE status (consistent with other pages)
-        const s = window.computeStatus(p.remainingVol, p.allowedVol);
+        const s = computeStatus(p.remainingVol, p.allowedVol, p.endDate, p.status);
 
         const initials = String(p.name || '')
             .split(' ')
@@ -123,11 +153,7 @@ function renderHubRecent(permittees) {
     }).join('');
 }
 
-// ------------------------------------------------------------
-// Bootstrap — robust, waits for client + DOM
-// ------------------------------------------------------------
 async function bootDashboard() {
-    // Set today's date
     const dateEl = document.getElementById('hub-date');
     if (dateEl) {
         dateEl.innerText = new Date().toLocaleDateString('en-US', {

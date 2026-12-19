@@ -49,28 +49,45 @@
     };
 
     // ------------------------------------------------------------
-    // STATUS LOGIC
+    // UNIFIED STATUS LOGIC (Single Source of Truth)
     // ------------------------------------------------------------
-    window.getStatusInfo = function (p) {
-        const allowed   = Number(p.allowedVol)   || 0;
-        const remaining = Number(p.remainingVol) || 0;
+    window.computeStatus = function (remaining, allowed, endDate, storedStatus) {
+        remaining = Number(remaining) || 0;
+        allowed   = Number(allowed)   || 0;
 
-        if (p.endDate) {
-            const end = new Date(p.endDate);
-            if (!isNaN(end.getTime()) && end.getTime() < Date.now())
-                return { label: 'Expired',          css: 'bg-ink-100 text-ink-600 border-ink-200' };
+        const endDateText = String(endDate || '').slice(0, 10);
+        const end = endDateText ? new Date(`${endDateText}T00:00:00`) : null;
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+
+        // 1. Expired (stored status or past end date)
+        if (storedStatus === 'Expired' || (end && !isNaN(end.getTime()) && end < today)) {
+            return { label: 'Expired', css: 'bg-ink-100 text-ink-600 border-ink-200' };
         }
 
-        if (allowed > 0 && remaining === 0)
-            return { label: 'Fully Consumed',       css: 'bg-rose-50 text-rose-700 border-rose-200' };
+        // 2. Fully Consumed
+        if (remaining <= 0) {
+            return { label: 'Fully Consumed', css: 'bg-rose-50 text-rose-700 border-rose-200' };
+        }
 
-        if (allowed > 0 && remaining <= 100)
-            return { label: 'Nearly Exhausted',     css: 'bg-amber-50 text-amber-700 border-amber-200' };
+        // 3. Nearly Exhausted (<= 100 cu.m)
+        if (remaining <= 100) {
+            return { label: 'Nearly Exhausted', css: 'bg-rose-50 text-rose-700 border-rose-200' };
+        }
 
-        if (allowed > 0 && remaining < allowed && (remaining / allowed) > 0.85)
-            return { label: 'Low Production',       css: 'bg-blue-50 text-blue-700 border-blue-200' };
+        // 4. Low Production (<= 25% remaining)
+        const pct = allowed > 0 ? (remaining / allowed) * 100 : 0;
+        if (pct <= 25) {
+            return { label: 'Low Production', css: 'bg-amber-50 text-amber-700 border-amber-200' };
+        }
 
-        return { label: 'Active',                   css: 'bg-enro-50 text-enro-700 border-enro-200' };
+        // 5. Active
+        return { label: 'Active', css: 'bg-enro-50 text-enro-700 border-enro-200' };
+    };
+
+    // Backwards-compatible alias
+    window.getStatusInfo = function (p) {
+        return window.computeStatus(p.remainingVol, p.allowedVol, p.endDate, p.status);
     };
 
     // ------------------------------------------------------------

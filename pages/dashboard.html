@@ -15,7 +15,7 @@
 <div id="app-header"></div>
 
 <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
-    <div class="space-y-6">
+    <div class="space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
             <div>
                 <h1 class="text-xl font-bold text-ink-900">Dashboard</h1>
@@ -26,7 +26,7 @@
             </div>
         </div>
 
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
             <div class="metric-card">
                 <div class="flex items-center justify-between mb-2">
                     <span class="text-[10px] font-bold text-ink-400 uppercase tracking-wider">Total Permittees</span>
@@ -61,9 +61,35 @@
             </div>
         </div>
 
+        <section aria-labelledby="permit-status-heading">
+            <h2 id="permit-status-heading" class="text-sm font-bold text-ink-700 mb-2">Permit Status Overview</h2>
+            <div class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-2">
+                <div class="status-overview-card">
+                    <span class="status-overview-label text-enro-700">Active</span>
+                    <span id="hub-status-active" class="status-overview-count">0</span>
+                </div>
+                <div class="status-overview-card">
+                    <span class="status-overview-label text-amber-700">Low Production</span>
+                    <span id="hub-status-low-production" class="status-overview-count">0</span>
+                </div>
+                <div class="status-overview-card">
+                    <span class="status-overview-label text-rose-600">Nearly Exhausted</span>
+                    <span id="hub-status-nearly-exhausted" class="status-overview-count">0</span>
+                </div>
+                <div class="status-overview-card">
+                    <span class="status-overview-label text-rose-700">Fully Consumed</span>
+                    <span id="hub-status-fully-consumed" class="status-overview-count">0</span>
+                </div>
+                <div class="status-overview-card">
+                    <span class="status-overview-label text-ink-500">Expired</span>
+                    <span id="hub-status-expired" class="status-overview-count">0</span>
+                </div>
+            </div>
+        </section>
+
         <div>
             <h2 class="text-sm font-bold text-ink-700 mb-3">Quick Actions</h2>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <a href="./directory.html" class="group bg-white border border-ink-200 rounded-xl p-5 cursor-pointer hover:border-enro-500 hover:shadow-md transition-all block">
                     <div class="flex items-start gap-4">
                         <div class="w-10 h-10 bg-enro-50 border border-enro-200 rounded-lg flex items-center justify-center text-enro-700 group-hover:bg-enro-600 group-hover:text-white transition shrink-0">

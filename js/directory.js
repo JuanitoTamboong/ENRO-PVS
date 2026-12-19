@@ -24,30 +24,19 @@
     const DELETE_ALL_PHRASE = 'DELETE ALL';
 
     // ------------------------------------------------------------
-    // AUTO-COMPUTE STATUS
+    // AUTO-COMPUTE STATUS (delegates to unified utils.js)
     // ------------------------------------------------------------
-    function computeStatus(remaining, allowed) {
-        remaining = Number(remaining) || 0;
-        allowed = Number(allowed) || 0;
-
-        if (remaining <= 0) {
-            return { label: 'Fully Consumed', css: 'bg-rose-50 text-rose-700 border-rose-200' };
-        }
-        if (remaining <= 100) {
-            return { label: 'Nearly Exhausted', css: 'bg-rose-50 text-rose-700 border-rose-200' };
-        }
-        const pct = allowed > 0 ? (remaining / allowed) * 100 : 0;
-        if (pct <= 25) {
-            return { label: 'Low Production', css: 'bg-amber-50 text-amber-700 border-amber-200' };
-        }
-        return { label: 'Active', css: 'bg-enro-50 text-enro-700 border-enro-200' };
-    }
-
     function getStatusFor(p) {
         if (typeof window.computeStatus === 'function') {
-            return window.computeStatus(p.remainingVol, p.allowedVol);
+            return window.computeStatus(p.remainingVol, p.allowedVol, p.endDate, p.status);
         }
-        return computeStatus(p.remainingVol, p.allowedVol);
+        const remaining = Number(p.remainingVol) || 0;
+        const allowed   = Number(p.allowedVol) || 0;
+        if (remaining <= 0) return { label: 'Fully Consumed', css: 'bg-rose-50 text-rose-700 border-rose-200' };
+        if (remaining <= 100) return { label: 'Nearly Exhausted', css: 'bg-rose-50 text-rose-700 border-rose-200' };
+        const pct = allowed > 0 ? (remaining / allowed) * 100 : 0;
+        if (pct <= 25) return { label: 'Low Production', css: 'bg-amber-50 text-amber-700 border-amber-200' };
+        return { label: 'Active', css: 'bg-enro-50 text-enro-700 border-enro-200' };
     }
 
     // ------------------------------------------------------------
@@ -453,15 +442,14 @@
     }
 
     // ------------------------------------------------------------
-    // PAGINATION DELEGATION (Fixed)
+    // PAGINATION DELEGATION
     // ------------------------------------------------------------
     function setupPaginationDelegation() {
         const controls = document.querySelector('.directory-pagination-controls');
-        
+
         if (controls && !controls.__wired) {
             controls.__wired = true;
             controls.addEventListener('click', (e) => {
-                // Check if they clicked a page number
                 const pageBtn = e.target.closest('.pagination-page');
                 if (pageBtn) {
                     const n = parseInt(pageBtn.dataset.page, 10);
@@ -469,14 +457,12 @@
                     return;
                 }
 
-                // Check if they clicked Prev
                 const prevBtn = e.target.closest('#pagination-prev');
                 if (prevBtn && !prevBtn.disabled) {
                     goToPrevPage();
                     return;
                 }
 
-                // Check if they clicked Next
                 const nextBtn = e.target.closest('#pagination-next');
                 if (nextBtn && !nextBtn.disabled) {
                     goToNextPage();
@@ -486,7 +472,7 @@
     }
 
     // ------------------------------------------------------------
-    // TABLE ACTION DELEGATION (edit / delete buttons)
+    // TABLE ACTION DELEGATION
     // ------------------------------------------------------------
     function setupTableActionDelegation() {
         const tbody = document.getElementById('directory-tbody');
@@ -668,7 +654,7 @@
     }
 
     // ------------------------------------------------------------
-    // DELETE ONE — also removes linked ledger entries
+    // DELETE ONE
     // ------------------------------------------------------------
     function openDeleteModal(id, name) {
         deleteTargetId = id;
@@ -783,7 +769,6 @@
         const originalHTML = btn ? btn.innerHTML : 'Delete All';
         if (btn) { btn.disabled = true; btn.innerHTML = 'Deleting...'; }
 
-        // ✅ 1. Delete all ledger entries via RPC (Fixes the 400 Bad Request error)
         const { error: ledgerErr } = await client.rpc('delete_all_ledger_entries');
 
         if (ledgerErr) {
@@ -793,7 +778,6 @@
             return;
         }
 
-        // ✅ 2. Delete all permittees via RPC
         const { error } = await client.rpc('delete_all_permittees');
 
         if (btn) { btn.disabled = false; btn.innerHTML = originalHTML; }
@@ -1231,7 +1215,7 @@
     }
 
     // ------------------------------------------------------------
-    // GLOBAL EXPORTS (still exposed for safety)
+    // GLOBAL EXPORTS
     // ------------------------------------------------------------
     window.filterDirectoryTable  = filterDirectoryTable;
     window.openAddEntryModal     = openAddEntryModal;
@@ -1273,8 +1257,8 @@
         renderDirectoryTable(window.permitteesData);
         setupRealtimeSubscription();
         setupVolumeAutoFill();
-        setupPaginationDelegation();   // ← wire pagination once
-        setupTableActionDelegation();  // ← wire edit/delete buttons once
+        setupPaginationDelegation();
+        setupTableActionDelegation();
     }
 
     if (document.readyState === 'loading') {

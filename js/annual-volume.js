@@ -12,7 +12,7 @@ let editingTransactionId = null;
 const LOW_VOLUME_THRESHOLD = 100;
 
 // ------------------------------------------------------------
-// PRICING — Amount (₱) is auto-computed from Volume × Rate
+// PRICING
 // ------------------------------------------------------------
 const MATERIAL_RATES = {
     'gravel': 75.00,
@@ -36,8 +36,6 @@ function getClient() {
 
 // ------------------------------------------------------------
 // Map DB row to internal shape
-// NOTE: DB column is still "op_no" for backwards compat.
-// We expose it as "orNo" for the UI.
 // ------------------------------------------------------------
 function mapTxRow(t) {
     return {
@@ -49,7 +47,7 @@ function mapTxRow(t) {
         amount:     Number(t.amount),
         orNo:       t.op_no,
         truckLoad:  t.truck_load,
-        material:   t.material || '—', // Added material mapping
+        material:   t.material || '—',
         prevBal:    Number(t.prev_balance),
         newBal:     Number(t.new_balance),
         recordedBy: t.recorded_by,
@@ -58,12 +56,25 @@ function mapTxRow(t) {
 }
 
 // ------------------------------------------------------------
-// AUTO-COMPUTE STATUS
+// AUTO-COMPUTE STATUS — delegates safely to utils.js
 // ------------------------------------------------------------
-function computeStatus(remaining, allowed) {
-    remaining = Number(remaining) || 0;
-    allowed = Number(allowed) || 0;
+function getAnnualStatus(p) {
+    const remaining = Number(p.remainingVol) || 0;
+    const allowed   = Number(p.allowedVol)   || 0;
 
+    if (typeof window.computeStatus === 'function') {
+        return window.computeStatus(remaining, allowed, p.endDate, p.status);
+    }
+
+    // Fallback (only if utils.js is not loaded)
+    const endDateText = String(p.endDate || '').slice(0, 10);
+    const end = endDateText ? new Date(`${endDateText}T00:00:00`) : null;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    if (p.status === 'Expired' || (end && !isNaN(end.getTime()) && end < today)) {
+        return { label: 'Expired', css: 'bg-ink-100 text-ink-600 border-ink-200' };
+    }
     if (remaining <= 0) {
         return { label: 'Fully Consumed', css: 'bg-rose-50 text-rose-700 border-rose-200' };
     }
@@ -77,6 +88,10 @@ function computeStatus(remaining, allowed) {
     return { label: 'Active', css: 'bg-enro-50 text-enro-700 border-enro-200' };
 }
 
+// ❌ REMOVED: local computeStatus() wrapper — it caused recursion
+// because window.computeStatus (from utils.js) was never involved.
+// All callers should use getAnnualStatus(p) instead.
+
 // ------------------------------------------------------------
 // INJECT ANNUAL VOLUME MODAL ANIMATION CSS (once)
 // ------------------------------------------------------------
@@ -86,14 +101,8 @@ function ensureAnnualModalStyles() {
     const style = document.createElement('style');
     style.id = 'annual-modal-animations';
     style.innerHTML = `
-        @keyframes annualOverlayIn {
-            from { opacity: 0; }
-            to   { opacity: 1; }
-        }
-        @keyframes annualOverlayOut {
-            from { opacity: 1; }
-            to   { opacity: 0; }
-        }
+        @keyframes annualOverlayIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes annualOverlayOut { from { opacity: 1; } to { opacity: 0; } }
         @keyframes annualCardIn {
             0%   { opacity: 0; transform: translateY(24px) scale(0.92); }
             60%  { opacity: 1; transform: translateY(-4px) scale(1.02); }
@@ -116,84 +125,34 @@ function ensureAnnualModalStyles() {
             from { width: 0; }
             to   { width: 100%; }
         }
-
-        #modal-add-tx.active {
-            animation: annualOverlayIn 0.26s ease-out both;
-        }
-        #modal-add-tx.closing {
-            animation: annualOverlayOut 0.22s ease-in both;
-        }
-        #modal-add-tx.active .modal-card {
-            animation: annualCardIn 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) both;
-            transform-origin: center center;
-        }
-        #modal-add-tx.closing .modal-card {
-            animation: annualCardOut 0.24s ease-in both;
-        }
-        #modal-add-tx.active [style*="border-radius:9999px"] {
-            animation: annualIconPop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) 0.08s both;
-        }
-        #modal-add-tx.active .form-stagger > * {
-            animation: annualTextIn 0.34s ease-out both;
-        }
+        #modal-add-tx.active { animation: annualOverlayIn 0.26s ease-out both; }
+        #modal-add-tx.closing { animation: annualOverlayOut 0.22s ease-in both; }
+        #modal-add-tx.active .modal-card { animation: annualCardIn 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) both; transform-origin: center center; }
+        #modal-add-tx.closing .modal-card { animation: annualCardOut 0.24s ease-in both; }
+        #modal-add-tx.active [style*="border-radius:9999px"] { animation: annualIconPop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) 0.08s both; }
+        #modal-add-tx.active .form-stagger > * { animation: annualTextIn 0.34s ease-out both; }
         #modal-add-tx.active .form-stagger > *:nth-child(1) { animation-delay: 0.10s; }
         #modal-add-tx.active .form-stagger > *:nth-child(2) { animation-delay: 0.14s; }
         #modal-add-tx.active .form-stagger > *:nth-child(3) { animation-delay: 0.18s; }
         #modal-add-tx.active .form-stagger > *:nth-child(4) { animation-delay: 0.22s; }
         #modal-add-tx.active .form-stagger > *:nth-child(5) { animation-delay: 0.26s; }
         #modal-add-tx.active .form-stagger > *:nth-child(6) { animation-delay: 0.30s; }
-
-        #modal-add-tx .modal-close-icon {
-            transition: transform 0.2s ease, background 0.2s ease, color 0.2s ease;
-        }
-        #modal-add-tx .modal-close-icon:hover {
-            transform: rotate(90deg) scale(1.05);
-        }
-
-        #modal-add-tx .btn-secondary,
-        #modal-add-tx .btn-primary,
-        #modal-add-tx .modal-btn {
-            flex-shrink: 0;
-            white-space: nowrap;
-        }
-
-        #modal-add-tx .input-field {
-            transition: border-color 0.2s ease, box-shadow 0.25s ease, background 0.2s ease;
-        }
-        #modal-add-tx .input-field:focus {
-            border-color: #16a34a;
-            box-shadow: 0 0 0 4px rgba(22, 163, 74, 0.08);
-            background: #fafffb;
-        }
-
-        #modal-add-tx.active .form-section-title {
-            position: relative;
-            display: inline-block;
-        }
+        #modal-add-tx .modal-close-icon { transition: transform 0.2s ease, background 0.2s ease, color 0.2s ease; }
+        #modal-add-tx .modal-close-icon:hover { transform: rotate(90deg) scale(1.05); }
+        #modal-add-tx .btn-secondary, #modal-add-tx .btn-primary, #modal-add-tx .modal-btn { flex-shrink: 0; white-space: nowrap; }
+        #modal-add-tx .input-field { transition: border-color 0.2s ease, box-shadow 0.25s ease, background 0.2s ease; }
+        #modal-add-tx .input-field:focus { border-color: #16a34a; box-shadow: 0 0 0 4px rgba(22, 163, 74, 0.08); background: #fafffb; }
+        #modal-add-tx.active .form-section-title { position: relative; display: inline-block; }
         #modal-add-tx.active .form-section-title::after {
-            content: '';
-            position: absolute;
-            bottom: -3px;
-            left: 0;
-            height: 2px;
-            background: #16a34a;
-            border-radius: 1px;
+            content: ''; position: absolute; bottom: -3px; left: 0; height: 2px;
+            background: #16a34a; border-radius: 1px;
             animation: annualSectionUnderline 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.2s both;
         }
-
-        #modal-add-tx .btn-primary,
-        #modal-add-tx .btn-secondary,
-        #modal-add-tx .modal-btn {
+        #modal-add-tx .btn-primary, #modal-add-tx .btn-secondary, #modal-add-tx .modal-btn {
             transition: background-color 0.2s ease, transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.22s ease, color 0.18s ease;
         }
-        #modal-add-tx .btn-primary:hover,
-        #modal-add-tx .btn-secondary:hover {
-            transform: translateY(-1px);
-        }
-        #modal-add-tx .btn-primary:active,
-        #modal-add-tx .btn-secondary:active {
-            transform: scale(0.97);
-        }
+        #modal-add-tx .btn-primary:hover, #modal-add-tx .btn-secondary:hover { transform: translateY(-1px); }
+        #modal-add-tx .btn-primary:active, #modal-add-tx .btn-secondary:active { transform: scale(0.97); }
     `;
     document.head.appendChild(style);
 }
@@ -202,7 +161,6 @@ function smoothOpenModal(modalId) {
     ensureAnnualModalStyles();
     const modal = document.getElementById(modalId);
     if (!modal) return;
-
     modal.classList.remove('closing');
     modal.style.display = 'flex';
     void modal.offsetWidth;
@@ -212,10 +170,8 @@ function smoothOpenModal(modalId) {
 function smoothCloseModal(modalId, onClosed) {
     const modal = document.getElementById(modalId);
     if (!modal) return;
-
     modal.classList.remove('active');
     modal.classList.add('closing');
-
     setTimeout(() => {
         modal.classList.remove('closing');
         modal.style.display = '';
@@ -305,7 +261,6 @@ function backToAnnualList() {
 function renderAnnualLevel1List(data) {
     annualAllPermittees = data || [];
 
-    // Update the entries count badge
     const badge = document.getElementById('annual-count-badge');
     if (badge) {
         badge.innerText = `${annualAllPermittees.length} ${annualAllPermittees.length === 1 ? 'entry' : 'entries'}`;
@@ -337,7 +292,7 @@ function renderAnnualLevel1List(data) {
     const fmt  = window.formatNumber  || ((n) => n);
 
     tbody.innerHTML = pageRows.map((p, index) => {
-        const s = computeStatus(p.remainingVol, p.allowedVol);
+        const s = getAnnualStatus(p);   // ✅ uses safe wrapper
         return `
             <tr class="cursor-pointer" onclick="openAnnualLedgerById('${p.id}')">
                 <td class="row-number text-center">${start + index + 1}</td>
@@ -361,21 +316,19 @@ function renderAnnualLevel1List(data) {
 function filterAnnualListTable() {
     const searchInput  = document.getElementById('annual-list-search');
     const statusFilter = document.getElementById('annual-status-filter');
-    
+
     const q = searchInput ? searchInput.value.toLowerCase() : '';
     const selectedStatus = statusFilter ? statusFilter.value : '';
-    
+
     annualCurrentPage = 1;
 
     renderAnnualLevel1List(
         (window.permitteesData || []).filter(p => {
-            // 1. Check if it matches the search input
-            const matchesSearch = 
+            const matchesSearch =
                 (p.name     || '').toLowerCase().includes(q) ||
                 (p.permitNo || '').toLowerCase().includes(q);
-            
-            // 2. Check if it matches the selected status
-            const statusInfo = computeStatus(p.remainingVol, p.allowedVol);
+
+            const statusInfo = getAnnualStatus(p);   // ✅ uses safe wrapper
             const matchesStatus = (selectedStatus === '' || statusInfo.label === selectedStatus);
 
             return matchesSearch && matchesStatus;
@@ -494,7 +447,7 @@ async function loadPermitteeLedger(id) {
         rateEl.innerHTML = `<span class="text-ink-400">No extraction yet</span>`;
     }
 
-    const s = computeStatus(remaining, allowed);
+    const s = getAnnualStatus(p);   // ✅ uses safe wrapper
     document.getElementById('av-status-tag').className = `status-badge ${s.css}`;
     document.getElementById('av-status-tag').innerText = s.label;
 
@@ -599,7 +552,6 @@ function fillRemainingVolume() {
 
     volInput.value = remaining.toFixed(2);
 
-    // Auto-fill amount based on the filled volume AND the selected material
     if (amountInput && materialInput) {
         amountInput.value = computeAmount(remaining, materialInput.value).toFixed(2);
     }
@@ -637,7 +589,6 @@ function openAddTransactionModal() {
 
     smoothOpenModal('modal-add-tx');
 
-    // ---- Auto-compute Amount from Volume & Material (wire ONCE) ----
     const volInput      = document.getElementById('tx-volume');
     const amountInput   = document.getElementById('tx-amount');
     const materialInput = document.getElementById('tx-material');
@@ -655,7 +606,6 @@ function openAddTransactionModal() {
         volInput.addEventListener('change', updateAmount);
         materialInput.addEventListener('change', updateAmount);
     }
-    // ---- end auto-compute wiring ----
 
     if (form) form.scrollTop = 0;
 
