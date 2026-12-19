@@ -167,11 +167,13 @@
                                 <th>Date</th>
                                 <th class="text-right">Volume (cu.m)</th>
                                 <th>DR #</th>
+                                <th class="text-center">DR Pieces</th>
                                 <th class="text-right">Amount (₱)</th>
                                 <th>OR #</th>
                                 <th>Truck Load</th>
                                 <th class="text-right">Prev. Balance</th>
                                 <th class="text-right">New Balance</th>
+                                <th class="text-center">Actions</th>
                             </tr>
                         </thead>
                         <tbody id="annual-transactions-tbody"></tbody>
@@ -186,8 +188,8 @@
     <div class="modal-card bg-white rounded-2xl shadow-2xl w-full max-w-md max-h-[90vh] flex flex-col overflow-hidden">
         <div class="px-5 py-4 border-b border-ink-100 flex items-center justify-between shrink-0">
             <div>
-                <h3 class="text-sm font-bold text-ink-900">Record DR Entry</h3>
-                <p class="text-[11px] text-ink-400 mt-0.5">Add delivery receipt and deduct volume</p>
+                <h3 id="tx-modal-title" class="text-sm font-bold text-ink-900">Record DR Entry</h3>
+                <p id="tx-modal-description" class="text-[11px] text-ink-400 mt-0.5">Add delivery receipt and deduct volume</p>
             </div>
             <button onclick="closeAddTransactionModal()" class="modal-close-icon w-7 h-7 flex items-center justify-center text-ink-400 hover:text-ink-700 hover:bg-ink-100 rounded-lg transition">
                 <i class="fa-solid fa-xmark text-sm"></i>
@@ -243,10 +245,17 @@
                     </div>
                     <div class="grid grid-cols-2 gap-3">
                         <div>
+                            <label class="block text-[11px] font-bold text-ink-600 mb-1">DR Pieces *</label>
+                            <input type="number" step="1" min="1" id="tx-dr-pieces" required
+                                   class="input-field font-semibold" placeholder="1" value="1">
+                        </div>
+                        <div>
                             <label class="block text-[11px] font-bold text-ink-600 mb-1">Volume (cu.m) *</label>
                             <input type="number" step="0.01" min="0.01" id="tx-volume" required
                                    class="input-field font-bold text-rose-600" placeholder="50">
                         </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
                         <div>
                             <label class="block text-[11px] font-bold text-ink-600 mb-1">
                                 Amount (₱) *
@@ -255,12 +264,12 @@
                             <input type="number" step="0.01" min="0" id="tx-amount" required
                                    class="input-field font-bold text-enro-800" placeholder="0.00" readonly>
                         </div>
-                    </div>
-                    <div class="grid grid-cols-2 gap-3">
                         <div>
                             <label class="block text-[11px] font-bold text-ink-600 mb-1">OR # *</label>
                             <input type="text" id="tx-or-no" required class="input-field font-mono" placeholder="e.g. 1234567">
                         </div>
+                    </div>
+                    <div class="grid grid-cols-1 gap-3">
                         <div>
                             <label class="block text-[11px] font-bold text-ink-600 mb-1">Truck Load *</label>
                             <input type="text" id="tx-truck-load" required class="input-field" placeholder="e.g. 2 Trucks / NAK-882">
@@ -282,7 +291,7 @@
                 <button type="submit"
                         class="btn-primary flex-shrink-0 whitespace-nowrap">
                     <i class="fa-solid fa-check text-xs"></i>
-                    <span>Process Deduction</span>
+                    <span id="tx-submit-label">Process Deduction</span>
                 </button>
             </div>
         </form>

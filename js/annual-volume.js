@@ -6,6 +6,8 @@ let selectedPermitteeId = null;
 let annualAllPermittees = [];
 let annualCurrentPage = 1;
 const ANNUAL_PAGE_SIZE = 25;
+let annualTransactions = [];
+let editingTransactionId = null;
 
 const LOW_VOLUME_THRESHOLD = 100;
 
@@ -42,6 +44,7 @@ function mapTxRow(t) {
         id:         t.id,
         date:       t.date,
         drNo:       t.dr_no,
+        drPieces:   Number(t.dr_pieces) || 1,
         volume:     Number(t.volume),
         amount:     Number(t.amount),
         orNo:       t.op_no,
@@ -503,7 +506,8 @@ async function loadPermitteeLedger(id) {
         .from('transactions')
         .select('*')
         .eq('permittee_id', p.id)
-        .order('recorded_at', { ascending: false });
+        .order('recorded_at', { ascending: false })
+        .order('id', { ascending: false });
 
     if (error) {
         renderLedgerTable([]);
@@ -517,12 +521,14 @@ function renderLedgerTable(transactions) {
     const tbody = document.getElementById('annual-transactions-tbody');
     if (!tbody) return;
 
+    annualTransactions = transactions || [];
+
     const esc = window.escapeHtml   || ((s) => s);
     const fmt = window.formatNumber || ((n) => n);
 
-    if (!transactions || transactions.length === 0) {
+    if (annualTransactions.length === 0) {
         tbody.innerHTML = `
-            <tr><td colspan="9">
+            <tr><td colspan="11">
                 <div class="empty-state">
                     <i class="fa-solid fa-receipt"></i>
                     No delivery receipt transactions recorded yet.
@@ -531,7 +537,20 @@ function renderLedgerTable(transactions) {
         return;
     }
 
-    tbody.innerHTML = transactions.map((tx, index) => `
+    if (!tbody.__transactionActionsWired) {
+        tbody.__transactionActionsWired = true;
+        tbody.addEventListener('click', (event) => {
+            const button = event.target.closest('button[data-transaction-action]');
+            if (!button) return;
+            if (button.dataset.transactionAction === 'edit') {
+                openEditTransactionModal(button.dataset.transactionId);
+            } else if (button.dataset.transactionAction === 'delete') {
+                deleteTransactionEntry(button.dataset.transactionId);
+            }
+        });
+    }
+
+    tbody.innerHTML = annualTransactions.map((tx, index) => `
         <tr>
             <td class="row-number text-center">${index + 1}</td>
             <td class="text-ink-600 whitespace-nowrap">${esc(tx.date)}</td>
@@ -544,11 +563,24 @@ function renderLedgerTable(transactions) {
                     ${esc(tx.drNo)}
                 </span>
             </td>
+            <td class="text-center">${fmt(tx.drPieces)}</td>
             <td class="text-right text-ink-700 whitespace-nowrap">₱${fmt(tx.amount)}</td>
             <td><span class="font-mono text-[11px] text-ink-500">${esc(tx.orNo || '—')}</span></td>
             <td class="text-ink-600 text-xs">${esc(tx.truckLoad || '—')}</td>
             <td class="text-right text-ink-500 whitespace-nowrap">${fmt(tx.prevBal)}</td>
             <td class="text-right ledger-row-balance whitespace-nowrap">${fmt(tx.newBal)}</td>
+            <td class="text-center">
+                <div class="flex items-center justify-center gap-1">
+                    <button type="button" class="edit-btn" data-transaction-action="edit"
+                            data-transaction-id="${esc(tx.id)}" aria-label="Edit DR entry" title="Edit">
+                        <i class="fa-solid fa-pen"></i>
+                    </button>
+                    <button type="button" class="delete-btn" data-transaction-action="delete"
+                            data-transaction-id="${esc(tx.id)}" aria-label="Delete DR entry" title="Delete">
+                        <i class="fa-solid fa-trash"></i>
+                    </button>
+                </div>
+            </td>
         </tr>
     `).join('');
 }
@@ -591,6 +623,13 @@ function openAddTransactionModal() {
     const p = (window.permitteesData || []).find(x => String(x.id) === selectedPermitteeId);
     if (!p) return;
 
+    editingTransactionId = null;
+    const form = document.getElementById('form-add-tx');
+    if (form) form.reset();
+    document.getElementById('tx-modal-title').innerText = 'Record DR Entry';
+    document.getElementById('tx-modal-description').innerText = 'Add delivery receipt and deduct volume';
+    document.getElementById('tx-submit-label').innerText = 'Process Deduction';
+
     const fmt = window.formatNumber || ((n) => n);
     document.getElementById('tx-modal-permittee-name').innerText = p.name;
     document.getElementById('tx-modal-current-balance').innerText = `${fmt(p.remainingVol)} cu.m`;
@@ -618,7 +657,6 @@ function openAddTransactionModal() {
     }
     // ---- end auto-compute wiring ----
 
-    const form = document.querySelector('#modal-add-tx form');
     if (form) form.scrollTop = 0;
 
     const dateInput = document.getElementById('tx-date');
@@ -632,14 +670,39 @@ function openAddTransactionModal() {
     }, 350);
 }
 
+function openEditTransactionModal(id) {
+    const tx = annualTransactions.find(item => String(item.id) === String(id));
+    const p = (window.permitteesData || []).find(x => String(x.id) === selectedPermitteeId);
+    if (!tx || !p) {
+        window.showToast && window.showToast('Transaction entry could not be found.', 'error');
+        return;
+    }
+
+    openAddTransactionModal();
+    editingTransactionId = String(tx.id);
+    document.getElementById('tx-modal-title').innerText = 'Edit DR Entry';
+    document.getElementById('tx-modal-description').innerText = 'Correct this delivery receipt entry';
+    document.getElementById('tx-submit-label').innerText = 'Save Changes';
+    document.getElementById('tx-date').value = tx.date || '';
+    document.getElementById('tx-dr-no').value = tx.drNo || '';
+    document.getElementById('tx-dr-pieces').value = tx.drPieces;
+    document.getElementById('tx-volume').value = tx.volume;
+    document.getElementById('tx-amount').value = tx.amount.toFixed(2);
+    document.getElementById('tx-or-no').value = tx.orNo || '';
+    document.getElementById('tx-truck-load').value = tx.truckLoad || '';
+    const material = String(tx.material || '').toLowerCase();
+    document.getElementById('tx-material').value =
+        Object.prototype.hasOwnProperty.call(MATERIAL_RATES, material) ? tx.material : '';
+}
+
 function closeAddTransactionModal() {
     smoothCloseModal('modal-add-tx', () => {
-        const amountInput = document.getElementById('tx-amount');
-        if (amountInput) amountInput.value = '';
-        const volInput = document.getElementById('tx-volume');
-        if (volInput) volInput.value = '';
-        const materialInput = document.getElementById('tx-material');
-        if (materialInput) materialInput.value = ''; // Reset dropdown
+        const form = document.getElementById('form-add-tx');
+        if (form) form.reset();
+        editingTransactionId = null;
+        document.getElementById('tx-modal-title').innerText = 'Record DR Entry';
+        document.getElementById('tx-modal-description').innerText = 'Add delivery receipt and deduct volume';
+        document.getElementById('tx-submit-label').innerText = 'Process Deduction';
     });
 }
 
@@ -674,26 +737,40 @@ async function submitTransactionEntry(e) {
 
     const txDate   = document.getElementById('tx-date').value;
     const txDrNo   = document.getElementById('tx-dr-no').value.trim();
+    const txDrPieces = Number(document.getElementById('tx-dr-pieces').value);
     const txAmount = parseFloat(document.getElementById('tx-amount').value) || 0;
     const txOrNo   = document.getElementById('tx-or-no').value.trim();
     const txTruck  = document.getElementById('tx-truck-load').value.trim();
 
-    const beforeBalance = Number(p.remainingVol) || 0;
+    if (!Number.isInteger(txDrPieces) || txDrPieces <= 0) {
+        errEl.innerText = '⚠ DR pieces must be a whole number greater than zero.';
+        errEl.classList.remove('hidden');
+        return;
+    }
 
     const { data: { session } } = await client.auth.getSession();
     const recordedBy = session?.user?.email || 'unknown';
-
-    const { data: newBalance, error } = await client.rpc('record_transaction', {
-        p_permittee_id: p.id,
+    const wasEditing = Boolean(editingTransactionId);
+    const rpcName = wasEditing ? 'update_transaction_entry' : 'record_transaction';
+    const rpcArgs = {
         p_date:         txDate,
         p_dr_no:        txDrNo,
+        p_dr_pieces:    txDrPieces,
         p_volume:       volume,
         p_amount:       txAmount,
         p_op_no:        txOrNo,
         p_truck_load:   txTruck,
-        p_material:     txMaterial, // Send to RPC
+        p_material:     txMaterial,
         p_recorded_by:  recordedBy
-    });
+    };
+
+    if (wasEditing) {
+        rpcArgs.p_transaction_id = editingTransactionId;
+    } else {
+        rpcArgs.p_permittee_id = p.id;
+    }
+
+    const { data: newBalance, error } = await client.rpc(rpcName, rpcArgs);
 
     if (error) {
         errEl.innerText = '⚠ ' + (error.message || 'Transaction rejected.');
@@ -701,37 +778,16 @@ async function submitTransactionEntry(e) {
         return;
     }
 
-    try {
-        await client.from('activity_logs').insert([{
-            action:       'INSERT',
-            entity_type:  'transactions',
-            entity_name:  p.name,
-            performed_by: recordedBy,
-            performed_at: new Date().toISOString(),
-            details: {
-                permittee:    p.name,
-                permit_no:    p.permitNo,
-                dr_no:        txDrNo,
-                date:         txDate,
-                volume:       volume,
-                amount:       txAmount,
-                or_no:        txOrNo,
-                truck_load:   txTruck,
-                material:     txMaterial, // Log the material
-                prev_balance: beforeBalance,
-                new_balance:  Number(newBalance),
-                recorded_by:  recordedBy
-            }
-        }]);
-    } catch (logErr) {
-        console.warn('[Annual] Activity log skipped:', logErr);
-    }
-
     await reloadPermitteesFromDb();
 
     closeAddTransactionModal();
     document.getElementById('form-add-tx').reset();
     await loadPermitteeLedger(p.id);
+
+    if (wasEditing) {
+        window.showToast && window.showToast('Delivery receipt entry updated successfully.', 'success');
+        return;
+    }
 
     const fmt = window.formatNumber || ((n) => n);
     const balanceNum = Number(newBalance);
@@ -745,6 +801,40 @@ async function submitTransactionEntry(e) {
     }
 }
 
+async function deleteTransactionEntry(id) {
+    const tx = annualTransactions.find(item => String(item.id) === String(id));
+    if (!tx) {
+        window.showToast && window.showToast('Transaction entry could not be found.', 'error');
+        return;
+    }
+
+    if (!window.confirm(`Delete DR #${tx.drNo}? The deducted volume will be restored to the permit balance.`)) {
+        return;
+    }
+
+    const client = getClient();
+    if (!client) {
+        window.showToast && window.showToast('Authentication service unavailable.', 'error');
+        return;
+    }
+
+    const permitteeId = selectedPermitteeId;
+    const { data: { session } } = await client.auth.getSession();
+    const { error } = await client.rpc('delete_transaction_entry', {
+        p_transaction_id: tx.id,
+        p_recorded_by: session?.user?.email || 'unknown'
+    });
+
+    if (error) {
+        window.showToast && window.showToast('Failed to delete DR entry: ' + (error.message || error.details), 'error');
+        return;
+    }
+
+    await reloadPermitteesFromDb();
+    await loadPermitteeLedger(permitteeId);
+    window.showToast && window.showToast('DR entry deleted and permit balance restored.', 'success');
+}
+
 // ------------------------------------------------------------
 // Expose to HTML
 // ------------------------------------------------------------
@@ -754,6 +844,7 @@ window.backToAnnualList         = backToAnnualList;
 window.filterAnnualListTable    = filterAnnualListTable;
 window.openAnnualLedgerById     = openAnnualLedgerById;
 window.openAddTransactionModal  = openAddTransactionModal;
+window.openEditTransactionModal = openEditTransactionModal;
 window.closeAddTransactionModal = closeAddTransactionModal;
 window.submitTransactionEntry   = submitTransactionEntry;
 window.goToAnnualPage           = goToAnnualPage;

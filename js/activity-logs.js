@@ -540,19 +540,23 @@ function openLogDetailsModal(id) {
     }
     else if (log.entity_type === 'transactions') {
         const d = details || {};
+        const transaction = d.after || d.before || d;
         lines.push('');
         lines.push('─── Transaction ────────────────');
         add('Permittee:',   d.permittee);
         add('Permit No:',   d.permit_no);
-        add('DR Number:',   d.dr_no);
-        add('Date:',        d.date);
-        add('Volume:',      d.volume ? `${d.volume} cu.m` : null);
-        add('Amount:',      d.amount ? `₱${d.amount}` : null);
-        add('OP #:',        d.op_no);
-        add('Truck/Plate:', d.truck_load);
-        if (d.prev_balance !== undefined) add('Prev Balance:', `${d.prev_balance} cu.m`);
-        if (d.new_balance  !== undefined) add('New Balance:',  `${d.new_balance} cu.m`);
-        if (d.recorded_by)                add('Recorded By:',  d.recorded_by);
+        add('DR Number:',   transaction.dr_no);
+        add('DR Pieces:',   transaction.dr_pieces);
+        add('Date:',        transaction.date);
+        add('Volume:',      transaction.volume ? `${transaction.volume} cu.m` : null);
+        add('Amount:',      transaction.amount ? `₱${transaction.amount}` : null);
+        add('Material:',    transaction.material);
+        add('OP #:',        transaction.op_no);
+        add('Truck/Plate:', transaction.truck_load);
+        if (transaction.prev_balance !== undefined) add('Prev Balance:', `${transaction.prev_balance} cu.m`);
+        if (transaction.new_balance  !== undefined) add('New Balance:',  `${transaction.new_balance} cu.m`);
+        if (d.restored_balance !== undefined) add('Restored Balance:', `${d.restored_balance} cu.m`);
+        if (transaction.recorded_by) add('Recorded By:', transaction.recorded_by);
     }
     else if (log.entity_type === 'permittees') {
         const before = details?.before || {};
