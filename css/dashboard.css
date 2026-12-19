@@ -1,0 +1,199 @@
+    /* Dashboard layout */
+        .dashboard-container {
+            max-width: 1150px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 24px 24px 40px;
+        }
+
+        .dashboard-content {
+            display: flex;
+            flex-direction: column;
+            gap: 22px;
+        }
+
+        /* Dashboard header */
+        .dashboard-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+        }
+
+        /* Metric cards */
+        .metric-card {
+            background: #fff;
+            border: 1px solid #e5e7eb;
+            border-radius: 12px;
+            padding: 15px 17px;
+            min-width: 0;
+            transition: border-color .2s, box-shadow .2s;
+        }
+
+        .metric-card:hover {
+            border-color: #cbd5e1;
+            box-shadow: 0 3px 12px rgba(15, 23, 42, .04);
+        }
+
+        /* Permit status */
+        .status-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 9px;
+        }
+
+        .status-overview-card {
+            display: flex;
+            align-items: center;
+            gap: 13px;
+            min-width: 0;
+            min-height: 66px;
+            padding: 11px 15px;
+            background: #fff;
+            border: 1px solid #e5e7eb;
+            border-radius: 12px;
+            transition: all .2s ease;
+        }
+
+        .status-overview-card:hover {
+            border-color: #cbd5e1;
+            transform: translateY(-1px);
+            box-shadow: 0 3px 10px rgba(15, 23, 42, .04);
+        }
+
+        .status-icon {
+            width: 36px;
+            height: 36px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 9px;
+            font-size: 14px;
+        }
+
+        .status-overview-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .status-overview-label {
+            display: block;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .status-overview-count {
+            font-size: 21px;
+            font-weight: 750;
+            color: #111827;
+            line-height: 1.3;
+        }
+
+        /* Status icon colors */
+        .status-active .status-icon {
+            color: #15803d;
+            background: #dcfce7;
+        }
+
+        .status-low .status-icon {
+            color: #b45309;
+            background: #fef3c7;
+        }
+
+        .status-nearly .status-icon {
+            color: #e11d48;
+            background: #ffe4e6;
+        }
+
+        .status-consumed .status-icon {
+            color: #be123c;
+            background: #ffe4e6;
+        }
+
+        .status-expired .status-icon {
+            color: #64748b;
+            background: #f1f5f9;
+        }
+
+        /* Quick actions */
+        .quick-action-card {
+            display: block;
+            padding: 17px;
+            background: #fff;
+            border: 1px solid #e5e7eb;
+            border-radius: 12px;
+            transition: all .2s ease;
+        }
+
+        .quick-action-card:hover {
+            border-color: #16a34a;
+            box-shadow: 0 5px 15px rgba(15, 23, 42, .05);
+            transform: translateY(-2px);
+        }
+
+        .quick-action-icon {
+            width: 42px;
+            height: 42px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #15803d;
+            background: #ecfdf5;
+            border: 1px solid #bbf7d0;
+            border-radius: 10px;
+            font-size: 16px;
+        }
+
+        /* Section headings */
+        .dashboard-section-title {
+            font-size: 14px;
+            font-weight: 750;
+            color: #334155;
+            margin-bottom: 10px;
+        }
+
+        /* Recent records */
+        .recent-records {
+            background: #fff;
+            border: 1px solid #e5e7eb;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        /* Mobile */
+        @media (max-width: 640px) {
+            .dashboard-container {
+                padding: 18px 14px 30px;
+            }
+
+            .dashboard-content {
+                gap: 18px;
+            }
+
+            .dashboard-heading {
+                align-items: flex-start;
+                flex-direction: column;
+                gap: 6px;
+            }
+
+            .status-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .metric-card {
+                padding: 12px;
+            }
+
+            .status-overview-card {
+                min-height: 60px;
+            }
+        }
+
+        @media (min-width: 641px) and (max-width: 900px) {
+            .dashboard-container {
+                padding-left: 20px;
+                padding-right: 20px;
+            }
+        }
