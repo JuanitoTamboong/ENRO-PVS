@@ -313,7 +313,7 @@ function renderAnnualLevel1List(data) {
 
     if (annualAllPermittees.length === 0) {
         tbody.innerHTML = `
-            <tr><td colspan="6">
+            <tr><td colspan="7">
                 <div class="empty-state">
                     <i class="fa-solid fa-inbox"></i>
                     No permittees match your search.
@@ -333,10 +333,11 @@ function renderAnnualLevel1List(data) {
     const esc  = window.escapeHtml    || ((s) => s);
     const fmt  = window.formatNumber  || ((n) => n);
 
-    tbody.innerHTML = pageRows.map(p => {
+    tbody.innerHTML = pageRows.map((p, index) => {
         const s = computeStatus(p.remainingVol, p.allowedVol);
         return `
             <tr class="cursor-pointer" onclick="openAnnualLedgerById('${p.id}')">
+                <td class="row-number text-center">${start + index + 1}</td>
                 <td class="font-bold text-ink-900">${esc(p.name)}</td>
                 <td><span class="font-mono text-xs font-semibold text-enro-700">${esc(p.permitNo)}</span></td>
                 <td class="text-right font-bold ${p.remainingVol <= LOW_VOLUME_THRESHOLD ? 'text-rose-600' : 'text-enro-700'}">
@@ -521,7 +522,7 @@ function renderLedgerTable(transactions) {
 
     if (!transactions || transactions.length === 0) {
         tbody.innerHTML = `
-            <tr><td colspan="8">
+            <tr><td colspan="9">
                 <div class="empty-state">
                     <i class="fa-solid fa-receipt"></i>
                     No delivery receipt transactions recorded yet.
@@ -530,8 +531,9 @@ function renderLedgerTable(transactions) {
         return;
     }
 
-    tbody.innerHTML = transactions.map(tx => `
+    tbody.innerHTML = transactions.map((tx, index) => `
         <tr>
+            <td class="row-number text-center">${index + 1}</td>
             <td class="text-ink-600 whitespace-nowrap">${esc(tx.date)}</td>
             <td class="text-right ledger-row-negative whitespace-nowrap">
                 -${fmt(tx.volume)}

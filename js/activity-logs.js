@@ -316,7 +316,7 @@ function renderLogs() {
 
     if (filteredLogs.length === 0) {
         tbody.innerHTML = `
-            <tr><td colspan="8">
+            <tr><td colspan="9">
                 <div class="empty-state">
                     <i class="fa-solid fa-clipboard-list"></i>
                     No activity logs match your filters.
@@ -335,7 +335,7 @@ function renderLogs() {
 
     const esc = window.escapeHtml || ((s) => s);
 
-    tbody.innerHTML = pageRows.map(log => {
+    tbody.innerHTML = pageRows.map((log, index) => {
         const when = new Date(log.performed_at);
         const whenStr = isNaN(when.getTime())
             ? '—'
@@ -368,6 +368,7 @@ function renderLogs() {
 
         return `
             <tr data-log-id="${log.id}">
+                <td class="row-number text-center">${start + index + 1}</td>
                 <td class="text-ink-500 text-[11px] whitespace-nowrap">${esc(whenStr)}</td>
                 <td>
                     <span class="status-badge ${meta.css}">

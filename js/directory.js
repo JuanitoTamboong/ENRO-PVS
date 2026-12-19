@@ -281,7 +281,7 @@
 
         if (filteredData.length === 0) {
             tbody.innerHTML = `
-                <tr><td colspan="13">
+                <tr><td colspan="14">
                     <div class="empty-state">
                         <i class="fa-solid fa-inbox"></i>
                         No permittees match your search criteria.
@@ -301,7 +301,7 @@
         const fmt = window.formatNumber || ((n) => n);
         const esc = window.escapeHtml    || ((s) => s);
 
-        tbody.innerHTML = pageRows.map(p => {
+        tbody.innerHTML = pageRows.map((p, index) => {
             const s = getStatusFor(p);
 
             const area             = p.area || p.areaHas || '—';
@@ -314,6 +314,7 @@
 
             return `
                 <tr data-id="${p.id}">
+                    <td class="row-number text-center">${start + index + 1}</td>
                     <td class="font-bold text-ink-900">${esc(p.name)}</td>
                     <td class="text-ink-500">${esc(p.location)}</td>
                     <td>
