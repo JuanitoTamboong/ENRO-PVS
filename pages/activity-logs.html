@@ -132,7 +132,7 @@
 
 <!-- ============ DETAILS MODAL ============ -->
 <div id="modal-log-details" class="modal-overlay">
-    <div class="modal-card bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden">
+    <div class="modal-card bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[85vh] flex flex-col overflow-hidden">
         <div class="px-5 py-4 border-b border-ink-100 flex items-center justify-between shrink-0">
             <div>
                 <h3 class="text-sm font-bold text-ink-900">Log Entry Details</h3>
@@ -144,11 +144,6 @@
         </div>
         <div class="p-5 overflow-y-auto">
             <pre id="log-details-json" class="text-[11px] font-mono bg-ink-50 border border-ink-200 rounded-lg p-3 overflow-x-auto"></pre>
-        </div>
-        <div class="modal-actions">
-            <button type="button" onclick="closeLogDetailsModal()" class="modal-btn modal-btn--cancel">
-                Close
-            </button>
         </div>
     </div>
 </div>
